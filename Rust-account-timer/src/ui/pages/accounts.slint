@@ -1,0 +1,214 @@
+import { Button, ComboBox, LineEdit, Palette } from "std-widgets.slint";
+import { AccountItem } from "../types.slint";
+import { Card } from "../components/common.slint";
+import { AccountCard } from "../components/account_card.slint";
+
+export component AccountsPage inherits VerticalLayout {
+    in property <string> selected_list_name;
+    in property <string> selected_list_count_text;
+    in property <int> global_duration_index;
+    in property <string> global_custom_label;
+    in property <[AccountItem]> accounts;
+    in property <int> total_account_count;
+    in-out property <string> search_query;
+    in property <string> search_status_text;
+    in property <bool> is_filtering;
+    in-out property <int> sort_index;
+    in property <bool> sort_descending;
+
+    callback request_delete_selected();
+    callback open_add_accounts();
+    callback global_duration_changed(int);
+    callback search_changed(string);
+    callback clear_search();
+    callback sort_changed(int);
+    callback toggle_sort_direction();
+
+    callback toggle_account_selected(int, bool);
+    callback account_duration_changed(int, int);
+    callback copy_email(int);
+    callback toggle_suspension(int);
+    callback cancel_timer(int);
+    callback reset_timer(int);
+    callback start_timer(int);
+    callback delete_account(int);
+
+    spacing: 14px;
+
+    // List Header
+    HorizontalLayout {
+        spacing: 10px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.selected_list_name;
+                font-size: 24px;
+                font-weight: 600;
+                color: Palette.foreground;
+                overflow: elide;
+            }
+            Text {
+                text: root.selected_list_count_text;
+                font-size: 13px;
+                color: Palette.foreground.transparentize(0.35);
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "Delete Selected";
+                clicked => { root.request_delete_selected(); }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "+  Add Accounts";
+                primary: true;
+                clicked => { root.open_add_accounts(); }
+            }
+        }
+    }
+
+    // Global Settings Card
+    Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            Text {
+                text: "Global Settings";
+                font-size: 14px;
+                font-weight: 600;
+                color: Palette.foreground;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+
+                Text {
+                    text: "Default reset duration:";
+                    font-size: 13px;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+
+                ComboBox {
+                    width: 190px;
+                    model: ["1 Week (7 days)", "2 Weeks (14 days)", "1 Month (30 days)", root.global_custom_label];
+                    current-index: root.global_duration_index;
+                    selected(value) => {
+                        root.global_duration_changed(self.current-index);
+                    }
+                }
+
+                Text {
+                    text: "Applies to new timers started in this list.";
+                    font-size: 12px;
+                    color: Palette.foreground.transparentize(0.4);
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    // Search & Sort Bar
+    HorizontalLayout {
+        spacing: 8px;
+
+        LineEdit {
+            horizontal-stretch: 1;
+            placeholder-text: "Search accounts in this list...";
+            text <=> root.search_query;
+            edited(text) => { root.search_changed(text); }
+        }
+
+        if root.is_filtering : Button {
+            text: "Clear";
+            clicked => { root.clear_search(); }
+        }
+
+        if root.is_filtering : Text {
+            text: root.search_status_text;
+            font-size: 12px;
+            color: Palette.foreground.transparentize(0.35);
+            vertical-alignment: center;
+        }
+
+        ComboBox {
+            width: 170px;
+            model: ["Sort: Default", "Sort: Name", "Sort: Suspension", "Sort: Availability", "Sort: Status"];
+            current-index <=> root.sort_index;
+            selected(value) => {
+                root.sort_changed(self.current-index);
+            }
+        }
+
+        Button {
+            text: root.sort_descending ? "↓ Desc" : "↑ Asc";
+            clicked => { root.toggle_sort_direction(); }
+        }
+    }
+
+    // Account Cards
+    for acc in root.accounts : AccountCard {
+        acc: acc;
+        toggle_selected(id, checked) => { root.toggle_account_selected(id, checked); }
+        duration_changed(id, idx) => { root.account_duration_changed(id, idx); }
+        copy_email(id) => { root.copy_email(id); }
+        toggle_suspension(id) => { root.toggle_suspension(id); }
+        cancel_timer(id) => { root.cancel_timer(id); }
+        reset_timer(id) => { root.reset_timer(id); }
+        start_timer(id) => { root.start_timer(id); }
+        delete_account(id) => { root.delete_account(id); }
+    }
+
+    // Empty list state
+    if root.total_account_count == 0 : Card {
+        VerticalLayout {
+            padding: 36px;
+            spacing: 6px;
+            alignment: center;
+            Text {
+                text: "No accounts yet";
+                font-size: 16px;
+                font-weight: 600;
+                color: Palette.foreground;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Click \"+ Add Accounts\" to add emails to this list.";
+                font-size: 13px;
+                color: Palette.foreground.transparentize(0.4);
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // No search matches state
+    if root.total_account_count > 0 && root.is_filtering && root.accounts.length == 0 : Card {
+        VerticalLayout {
+            padding: 36px;
+            spacing: 6px;
+            alignment: center;
+            Text {
+                text: "No matching accounts";
+                font-size: 16px;
+                font-weight: 600;
+                color: Palette.foreground;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Try a different search term or click Clear.";
+                font-size: 13px;
+                color: Palette.foreground.transparentize(0.4);
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

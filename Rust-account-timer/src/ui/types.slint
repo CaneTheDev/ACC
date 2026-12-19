@@ -1,0 +1,18 @@
+export struct AccountListItem {
+    id: int,
+    name: string,
+    account_count_text: string,
+    selected: bool,
+}
+
+export struct AccountItem {
+    id: int,
+    email: string,
+    status_text: string,
+    status_kind: int, // 0 = available, 1 = in-use, 2 = suspended
+    duration_label: string,
+    duration_index: int, // 0=7d, 1=14d, 2=30d, 3=custom
+    is_available: bool,
+    is_suspended: bool,
+    is_selected: bool,
+}

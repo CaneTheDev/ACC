@@ -1,0 +1,129 @@
+import { Button, CheckBox, ComboBox, Palette } from "std-widgets.slint";
+import { AccountItem } from "../types.slint";
+import { Card } from "common.slint";
+
+export component AccountCard inherits Card {
+    in property <AccountItem> acc;
+
+    callback toggle_selected(int, bool);
+    callback duration_changed(int, int);
+    callback copy_email(int);
+    callback toggle_suspension(int);
+    callback cancel_timer(int);
+    callback reset_timer(int);
+    callback start_timer(int);
+    callback delete_account(int);
+
+    suspended: acc.is_suspended;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+
+        // Top row: checkbox, email, duration picker, copy
+        HorizontalLayout {
+            spacing: 10px;
+
+            CheckBox {
+                checked: acc.is_selected;
+                toggled => { root.toggle_selected(acc.id, self.checked); }
+            }
+
+            Text {
+                text: acc.email;
+                font-size: 14px;
+                font-weight: 600;
+                color: Palette.foreground;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            ComboBox {
+                width: 132px;
+                model: ["1 Week", "2 Weeks", "1 Month", acc.duration_index == 3 ? acc.duration_label : "Custom..."];
+                current-index: acc.duration_index;
+                selected(value) => {
+                    root.duration_changed(acc.id, self.current-index);
+                }
+            }
+
+            Button {
+                text: "Copy";
+                clicked => { root.copy_email(acc.id); }
+            }
+        }
+
+        // Subtle divider
+        Rectangle {
+            height: 1px;
+            background: Palette.color-scheme == ColorScheme.dark ? #3d3d3d : #e8e8e8;
+        }
+
+        // Bottom row: status & actions
+        HorizontalLayout {
+            spacing: 8px;
+
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                alignment: start;
+
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    y: (parent.height - self.height) / 2;
+                    background: acc.status_kind == 2 ? #e74c3c
+                        : acc.status_kind == 0 ? #2ecc71
+                        : #f39c12;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 1px;
+                    Text {
+                        text: "Status";
+                        font-size: 11px;
+                        color: Palette.foreground.transparentize(0.45);
+                    }
+                    Text {
+                        text: acc.status_text;
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: acc.status_kind == 2 ? #e74c3c
+                            : acc.status_kind == 0 ? #2ecc71
+                            : #f39c12;
+                    }
+                }
+            }
+
+            Button {
+                text: acc.is_suspended ? "Unsuspend" : "Suspend";
+                clicked => { root.toggle_suspension(acc.id); }
+            }
+
+            if !acc.is_available && !acc.is_suspended : Button {
+                text: "Cancel";
+                clicked => { root.cancel_timer(acc.id); }
+            }
+
+            if !acc.is_available && !acc.is_suspended : Button {
+                text: "Reset";
+                clicked => { root.reset_timer(acc.id); }
+            }
+
+            Button {
+                text: "Start Timer";
+                primary: true;
+                enabled: acc.is_available && !acc.is_suspended;
+                clicked => { root.start_timer(acc.id); }
+            }
+
+            Button {
+                text: "Delete";
+                clicked => { root.delete_account(acc.id); }
+            }
+        }
+    }
+}

@@ -1,0 +1,47 @@
+import { Button, ScrollView, Palette } from "std-widgets.slint";
+import { AccountListItem } from "../types.slint";
+import { Card, SidebarButton } from "common.slint";
+
+export component Sidebar inherits Card {
+    in property <[AccountListItem]> lists;
+    callback open_add_list();
+    callback select_list(int);
+    callback request_delete_list(int, string);
+
+    width: 256px;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        Text {
+            text: "Lists";
+            font-size: 15px;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+
+        Button {
+            text: "+  Add List";
+            primary: true;
+            clicked => { root.open_add_list(); }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                spacing: 4px;
+                alignment: start;
+
+                for item in root.lists : SidebarButton {
+                    label: item.name;
+                    subtitle: item.account_count_text;
+                    active: item.selected;
+                    clicked => { root.select_list(item.id); }
+                    delete_clicked => { root.request_delete_list(item.id, item.name); }
+                }
+            }
+        }
+    }
+}

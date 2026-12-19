@@ -1,0 +1,254 @@
+import { Button, ScrollView, Palette } from "std-widgets.slint";
+import { AccountItem, AccountListItem } from "types.slint";
+import { Card } from "components/common.slint";
+import { HeaderBar } from "components/header.slint";
+import { Sidebar } from "components/sidebar.slint";
+import { ModalOverlay } from "components/modals.slint";
+import { AccountsPage } from "pages/accounts.slint";
+import { SettingsPage } from "pages/settings.slint";
+
+export { AccountItem, AccountListItem }
+
+export component MainWindow inherits Window {
+    title: "Account Timer";
+    icon: @image-url("../../assets/app.png");
+    default-font-family: "Segoe UI";
+    default-font-size: 13px;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    min-width: 820px;
+    min-height: 520px;
+    background: Palette.color-scheme == ColorScheme.dark ? #202020 : #f3f3f3;
+
+    // App state
+    in property <string> app_version: "v0.1.0";
+    in property <string> db_path_text: "";
+    in property <bool> sidebar_open: true;
+    in-out property <bool> show_settings: false;
+    in-out property <bool> fps_enabled: false;
+    in property <string> fps_text: "-- FPS";
+    in property <[AccountListItem]> lists;
+    in property <bool> has_selected_list: false;
+    in property <int> selected_list_id: -1;
+    in property <string> selected_list_name: "";
+    in property <string> selected_list_count_text: "";
+    in property <int> global_duration_index: 0;
+    in property <string> global_custom_label: "Custom...";
+
+    in property <[AccountItem]> accounts;
+    in property <int> total_account_count: 0;
+    in-out property <string> search_query: "";
+    in property <string> search_status_text: "";
+    in property <bool> is_filtering: false;
+    in-out property <int> sort_index: 0;
+    in property <bool> sort_descending: false;
+
+    // Notification banner
+    in property <bool> toast_visible: false;
+    in property <string> toast_title: "";
+    in property <string> toast_message: "";
+    in property <int> toast_kind: 0;
+
+    // Modal state
+    in-out property <int> modal_kind: 0;
+    in-out property <string> modal_input_text: "";
+    in-out property <int> modal_days_value: 7;
+    in property <string> modal_title: "";
+    in property <string> modal_message: "";
+    in property <string> modal_confirm_label: "Confirm";
+
+    // Callbacks
+    callback toggle_sidebar();
+    callback toggle_settings();
+    callback toggle_fps(bool);
+    callback open_add_list();
+    callback submit_add_list(string);
+    callback select_list(int);
+    callback request_delete_list(int, string);
+
+    callback open_add_accounts();
+    callback submit_add_accounts(string);
+    callback request_delete_selected();
+
+    callback global_duration_changed(int);
+    callback account_duration_changed(int, int);
+    callback open_custom_duration_global();
+    callback open_custom_duration_account(int);
+    callback submit_custom_duration(int);
+
+    callback search_changed(string);
+    callback clear_search();
+    callback sort_changed(int);
+    callback toggle_sort_direction();
+
+    callback toggle_account_selected(int, bool);
+    callback copy_email(int);
+    callback start_timer(int);
+    callback reset_timer(int);
+    callback cancel_timer(int);
+    callback toggle_suspension(int);
+    callback delete_account(int);
+
+    callback confirm_modal();
+    callback close_modal();
+    callback dismiss_toast();
+
+    VerticalLayout {
+        HeaderBar {
+            app_version: root.app_version;
+            fps_enabled: root.fps_enabled;
+            fps_text: root.fps_text;
+            show_settings: root.show_settings;
+            toggle_sidebar => { root.toggle_sidebar(); }
+            toggle_settings => { root.toggle_settings(); }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding: 12px;
+            spacing: 12px;
+
+            if root.sidebar_open : Sidebar {
+                lists: root.lists;
+                open_add_list => { root.open_add_list(); }
+                select_list(id) => { root.select_list(id); }
+                request_delete_list(id, name) => { root.request_delete_list(id, name); }
+            }
+
+            ScrollView {
+                horizontal-stretch: 1;
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    padding-right: 8px;
+                    spacing: 14px;
+                    alignment: start;
+
+                    if root.toast_visible : Rectangle {
+                        height: 44px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: root.toast_kind == 1 ? #2ecc71
+                            : root.toast_kind == 2 ? #f39c12
+                            : root.toast_kind == 3 ? #e74c3c
+                            : #3498db;
+                        background: root.toast_kind == 1 ? (Palette.color-scheme == ColorScheme.dark ? #1c3326 : #eafaf1)
+                            : root.toast_kind == 2 ? (Palette.color-scheme == ColorScheme.dark ? #3a2f18 : #fef5e7)
+                            : root.toast_kind == 3 ? (Palette.color-scheme == ColorScheme.dark ? #3b1f20 : #fdedec)
+                            : (Palette.color-scheme == ColorScheme.dark ? #1d2d3d : #ebf5fb);
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 10px;
+                            spacing: 8px;
+
+                            Text {
+                                text: root.toast_title;
+                                font-weight: 600;
+                                font-size: 13px;
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: root.toast_message;
+                                font-size: 13px;
+                                color: Palette.foreground.transparentize(0.15);
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Button {
+                                text: "×";
+                                clicked => { root.dismiss_toast(); }
+                            }
+                        }
+                    }
+
+                    if root.show_settings : SettingsPage {
+                        app_version: root.app_version;
+                        db_path_text: root.db_path_text;
+                        fps_enabled <=> root.fps_enabled;
+                        toggle_fps(enabled) => { root.toggle_fps(enabled); }
+                    }
+
+                    if !root.show_settings && !root.has_selected_list : Card {
+                        VerticalLayout {
+                            padding: 48px;
+                            spacing: 10px;
+                            alignment: center;
+
+                            Text {
+                                text: "No list selected";
+                                font-size: 18px;
+                                font-weight: 600;
+                                color: Palette.foreground;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: "Create a list in the sidebar to start tracking account reset timers.";
+                                font-size: 13px;
+                                color: Palette.foreground.transparentize(0.35);
+                                horizontal-alignment: center;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "+  Create First List";
+                                    primary: true;
+                                    clicked => { root.open_add_list(); }
+                                }
+                            }
+                        }
+                    }
+
+                    if !root.show_settings && root.has_selected_list : AccountsPage {
+                        selected_list_name: root.selected_list_name;
+                        selected_list_count_text: root.selected_list_count_text;
+                        global_duration_index: root.global_duration_index;
+                        global_custom_label: root.global_custom_label;
+                        accounts: root.accounts;
+                        total_account_count: root.total_account_count;
+                        search_query <=> root.search_query;
+                        search_status_text: root.search_status_text;
+                        is_filtering: root.is_filtering;
+                        sort_index <=> root.sort_index;
+                        sort_descending: root.sort_descending;
+
+                        request_delete_selected => { root.request_delete_selected(); }
+                        open_add_accounts => { root.open_add_accounts(); }
+                        global_duration_changed(idx) => { root.global_duration_changed(idx); }
+                        search_changed(text) => { root.search_changed(text); }
+                        clear_search => { root.clear_search(); }
+                        sort_changed(idx) => { root.sort_changed(idx); }
+                        toggle_sort_direction => { root.toggle_sort_direction(); }
+                        toggle_account_selected(id, checked) => { root.toggle_account_selected(id, checked); }
+                        account_duration_changed(id, idx) => { root.account_duration_changed(id, idx); }
+                        copy_email(id) => { root.copy_email(id); }
+                        toggle_suspension(id) => { root.toggle_suspension(id); }
+                        cancel_timer(id) => { root.cancel_timer(id); }
+                        reset_timer(id) => { root.reset_timer(id); }
+                        start_timer(id) => { root.start_timer(id); }
+                        delete_account(id) => { root.delete_account(id); }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.modal_kind != 0 : ModalOverlay {
+        width: root.width;
+        height: root.height;
+        modal_kind <=> root.modal_kind;
+        modal_input_text <=> root.modal_input_text;
+        modal_days_value <=> root.modal_days_value;
+        modal_title: root.modal_title;
+        modal_message: root.modal_message;
+        modal_confirm_label: root.modal_confirm_label;
+
+        submit_add_list(name) => { root.submit_add_list(name); }
+        submit_add_accounts(text) => { root.submit_add_accounts(text); }
+        submit_custom_duration(days) => { root.submit_custom_duration(days); }
+        confirm_modal => { root.confirm_modal(); }
+        close_modal => { root.close_modal(); }
+    }
+}

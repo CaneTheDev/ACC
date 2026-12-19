@@ -1,0 +1,99 @@
+import { Button, LineEdit, SpinBox, TextEdit, Palette } from "std-widgets.slint";
+import { Card } from "common.slint";
+
+export component ModalOverlay inherits Rectangle {
+    in-out property <int> modal_kind: 0; // 1=add list, 2=add accounts, 3=custom duration, 4=confirm
+    in-out property <string> modal_input_text: "";
+    in-out property <int> modal_days_value: 7;
+    in property <string> modal_title: "";
+    in property <string> modal_message: "";
+    in property <string> modal_confirm_label: "Confirm";
+
+    callback submit_add_list(string);
+    callback submit_add_accounts(string);
+    callback submit_custom_duration(int);
+    callback confirm_modal();
+    callback close_modal();
+
+    background: #00000080;
+
+    TouchArea {}
+
+    Card {
+        width: root.modal_kind == 2 ? 480px : 400px;
+        height: root.modal_kind == 2 ? 320px : (root.modal_kind == 4 ? 190px : 200px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            Text {
+                text: root.modal_title;
+                font-size: 18px;
+                font-weight: 600;
+                color: Palette.foreground;
+            }
+
+            if root.modal_kind == 1 : LineEdit {
+                placeholder-text: "e.g., Work, Social, Trials";
+                text <=> root.modal_input_text;
+                accepted(text) => { root.submit_add_list(text); }
+            }
+
+            if root.modal_kind == 2 : TextEdit {
+                vertical-stretch: 1;
+                text <=> root.modal_input_text;
+            }
+
+            if root.modal_kind == 3 : VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: "Number of days (1–365):";
+                    font-size: 13px;
+                    color: Palette.foreground.transparentize(0.2);
+                }
+                SpinBox {
+                    minimum: 1;
+                    maximum: 365;
+                    value <=> root.modal_days_value;
+                }
+            }
+
+            if root.modal_kind == 4 : Text {
+                text: root.modal_message;
+                font-size: 13px;
+                color: Palette.foreground.transparentize(0.15);
+                wrap: word-wrap;
+                vertical-stretch: 1;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+
+                Button {
+                    text: "Cancel";
+                    clicked => { root.close_modal(); }
+                }
+
+                Button {
+                    text: root.modal_confirm_label;
+                    primary: true;
+                    clicked => {
+                        if root.modal_kind == 1 {
+                            root.submit_add_list(root.modal_input_text);
+                        } else if root.modal_kind == 2 {
+                            root.submit_add_accounts(root.modal_input_text);
+                        } else if root.modal_kind == 3 {
+                            root.submit_custom_duration(root.modal_days_value);
+                        } else if root.modal_kind == 4 {
+                            root.confirm_modal();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

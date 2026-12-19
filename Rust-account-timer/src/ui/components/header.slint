@@ -1,0 +1,93 @@
+import { Button, Palette } from "std-widgets.slint";
+import { HamburgerIcon } from "common.slint";
+
+export component HeaderBar inherits Rectangle {
+    in property <string> app_version;
+    in property <bool> fps_enabled;
+    in property <string> fps_text;
+    in property <bool> show_settings;
+
+    callback toggle_sidebar();
+    callback toggle_settings();
+
+    height: 48px;
+    background: Palette.color-scheme == ColorScheme.dark ? #1b1b1b : #eef1f5;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 16px;
+        spacing: 10px;
+        alignment: start;
+
+        Rectangle {
+            width: 34px;
+            height: 32px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 6px;
+            background: toggle-ta.has-hover
+                ? (Palette.color-scheme == ColorScheme.dark ? #2d2d2d : #e1e5eb)
+                : transparent;
+
+            toggle-ta := TouchArea {
+                clicked => { root.toggle_sidebar(); }
+            }
+
+            HamburgerIcon {}
+        }
+
+        Image {
+            source: @image-url("../../../assets/app.png");
+            width: 22px;
+            height: 22px;
+            y: (parent.height - self.height) / 2;
+        }
+
+        Text {
+            text: "Account Timer";
+            font-size: 14px;
+            font-weight: 600;
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.app_version;
+            font-size: 12px;
+            color: Palette.foreground.transparentize(0.5);
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        if root.fps_enabled : Rectangle {
+            height: 26px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            border-width: 1px;
+            border-color: Palette.color-scheme == ColorScheme.dark ? #3f3f3f : #d6dce5;
+            background: Palette.color-scheme == ColorScheme.dark ? #262626 : #ffffff;
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                Text {
+                    text: root.fps_text;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #2ecc71;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.show_settings ? "← Back" : "Settings";
+                clicked => { root.toggle_settings(); }
+            }
+        }
+    }
+}

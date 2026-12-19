@@ -1,0 +1,100 @@
+import { Palette } from "std-widgets.slint";
+
+export component Card inherits Rectangle {
+    in property <bool> suspended: false;
+    background: suspended
+        ? (Palette.color-scheme == ColorScheme.dark ? #3a1f20 : #fdecec)
+        : (Palette.color-scheme == ColorScheme.dark ? #2b2b2b : #ffffff);
+    border-color: suspended
+        ? #e74c3c
+        : (Palette.color-scheme == ColorScheme.dark ? #3d3d3d : #e5e5e5);
+    border-width: suspended ? 1.5px : 1px;
+    border-radius: 8px;
+}
+
+export component HamburgerIcon inherits VerticalLayout {
+    alignment: center;
+    spacing: 3.5px;
+    padding-left: 9px;
+    padding-right: 9px;
+
+    Rectangle {
+        height: 2px;
+        border-radius: 1px;
+        background: Palette.foreground;
+    }
+    Rectangle {
+        height: 2px;
+        border-radius: 1px;
+        background: Palette.foreground;
+    }
+    Rectangle {
+        height: 2px;
+        border-radius: 1px;
+        background: Palette.foreground;
+    }
+}
+
+export component SidebarButton inherits Rectangle {
+    in property <string> label;
+    in property <string> subtitle;
+    in property <bool> active: false;
+    callback clicked();
+    callback delete_clicked();
+
+    height: 52px;
+    border-radius: 6px;
+    background: active
+        ? (Palette.color-scheme == ColorScheme.dark ? #383838 : #e9eef6)
+        : (ta.has-hover ? (Palette.color-scheme == ColorScheme.dark ? #323232 : #f2f2f2) : transparent);
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 6px;
+        spacing: 8px;
+        alignment: space-between;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.label;
+                font-size: 14px;
+                font-weight: active ? 600 : 400;
+                color: Palette.foreground;
+                overflow: elide;
+            }
+            Text {
+                text: root.subtitle;
+                font-size: 11px;
+                color: Palette.foreground.transparentize(0.4);
+            }
+        }
+
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            background: del-ta.has-hover ? #e74c3c : transparent;
+
+            del-ta := TouchArea {
+                clicked => { root.delete_clicked(); }
+            }
+
+            Text {
+                text: "×";
+                font-size: 16px;
+                color: del-ta.has-hover ? white : Palette.foreground.transparentize(0.4);
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
